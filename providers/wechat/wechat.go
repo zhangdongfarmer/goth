@@ -16,7 +16,8 @@ const (
 	AuthURL  = "https://open.weixin.qq.com/connect/qrconnect"
 	TokenURL = "https://api.weixin.qq.com/sns/oauth2/access_token"
 
-	ScopeSnsapiLogin = "snsapi_login"
+	ScopeSnsapiUserInfo = "snsapi_userinfo"
+	ScopeSnsapiBase     = "snsapi_base"
 
 	ProfileURL = "https://api.weixin.qq.com/sns/userinfo"
 )
@@ -45,7 +46,7 @@ const (
 // New creates a new Wechat provider, and sets up important connection details.
 // You should always call `wechat.New` to get a new Provider. Never try to create
 // one manually.
-func New(clientID, clientSecret, redirectURL string, lang WechatLangType) *Provider {
+func New(clientID, clientSecret, redirectURL string, lang WechatLangType, scopes ...string) *Provider {
 	p := &Provider{
 		providerName: "wechat",
 		ClientID:     clientID,
@@ -56,7 +57,7 @@ func New(clientID, clientSecret, redirectURL string, lang WechatLangType) *Provi
 		TokenURL:     TokenURL,
 		ProfileURL:   ProfileURL,
 	}
-	p.config = newConfig(p)
+	p.config = newConfig(p, scopes...)
 	return p
 }
 
@@ -83,7 +84,7 @@ func (p *Provider) BeginAuth(state string) (goth.Session, error) {
 	params.Add("appid", p.ClientID)
 	params.Add("response_type", "code")
 	params.Add("state", state)
-	params.Add("scope", ScopeSnsapiLogin)
+	params.Add("scope", p.config.Scopes[0])
 	params.Add("redirect_uri", p.RedirectURL)
 	session := &Session{
 		AuthURL: fmt.Sprintf("%s?%s", p.AuthURL, params.Encode()),
@@ -134,7 +135,7 @@ func (p *Provider) FetchUser(session goth.Session) (goth.User, error) {
 	return user, err
 }
 
-func newConfig(provider *Provider) *oauth2.Config {
+func newConfig(provider *Provider, scopes ...string) *oauth2.Config {
 	c := &oauth2.Config{
 		ClientID:     provider.ClientID,
 		ClientSecret: provider.ClientSecret,
@@ -146,7 +147,7 @@ func newConfig(provider *Provider) *oauth2.Config {
 		Scopes: []string{},
 	}
 
-	c.Scopes = append(c.Scopes, ScopeSnsapiLogin)
+	c.Scopes = append(c.Scopes, scopes...)
 
 	return c
 }
